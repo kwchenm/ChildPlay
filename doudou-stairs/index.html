@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>豆豆下樓梯</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="game" width="480" height="800"></canvas>
+
+    <!-- 遊戲中 HUD -->
+    <div id="hud" hidden>
+      <div class="hud-row">
+        <div id="hearts" aria-label="血量"></div>
+        <div class="hud-btns">
+          <button id="btnMuteHud" class="icon-btn" aria-label="靜音切換">🔊</button>
+          <button id="btnPause" class="icon-btn" aria-label="暫停">⏸️</button>
+        </div>
+      </div>
+      <div class="hud-row stats">
+        <span class="stat">第 <b id="floorNum">0</b> 層</span>
+        <span class="stat">分數 <b id="scoreNum">0</b></span>
+        <span class="stat best">最高 <b id="bestNum">0</b></span>
+      </div>
+    </div>
+
+    <!-- 觸控大按鈕 -->
+    <div id="touchPad" hidden>
+      <button id="btnLeft" class="pad-btn" aria-label="往左">◀</button>
+      <button id="btnRight" class="pad-btn" aria-label="往右">▶</button>
+    </div>
+
+    <!-- 開始畫面 -->
+    <div id="menu" class="overlay">
+      <div class="card">
+        <h1>豆豆下樓梯</h1>
+        <p class="sub">一階一階往下跳，吃愛心、躲尖刺！</p>
+
+        <div class="avatar-box">
+          <canvas id="avatarPreview" width="200" height="200"></canvas>
+          <div class="avatar-btns">
+            <label class="btn btn-photo">
+              📷 上傳／更換豆豆照片
+              <input id="photoInput" type="file" accept="image/*" hidden>
+            </label>
+            <button id="btnResetPhoto" class="btn btn-small">↩️ 用預設頭像</button>
+            <p id="photoHint" class="hint"></p>
+          </div>
+        </div>
+
+        <div class="mode-pick">
+          <button class="mode-btn selected" data-mode="easy">
+            <span class="mode-emoji">🐣</span>
+            <span class="mode-name">豆豆輕鬆模式</span>
+            <span class="mode-desc">慢慢的・平台寬・愛心多</span>
+            <span class="mode-best" data-best="easy"></span>
+          </button>
+          <button class="mode-btn" data-mode="normal">
+            <span class="mode-emoji">🚀</span>
+            <span class="mode-name">一般挑戰模式</span>
+            <span class="mode-desc">越下面越快・變化多</span>
+            <span class="mode-best" data-best="normal"></span>
+          </button>
+        </div>
+
+        <button id="btnStart" class="btn btn-big">開始玩！</button>
+
+        <div class="menu-foot">
+          <button id="btnMuteMenu" class="btn btn-small">🔊 聲音：開</button>
+          <a class="btn btn-small" href="../index.html">🏠 回遊戲大廳</a>
+        </div>
+        <p class="hint">操作：← → 方向鍵 或 A / D 鍵；平板手機按下面的大按鈕，或按住畫面左右邊。</p>
+      </div>
+    </div>
+
+    <!-- 暫停 -->
+    <div id="pauseMenu" class="overlay" hidden>
+      <div class="card small">
+        <h2>休息一下 ☕</h2>
+        <button id="btnResume" class="btn btn-big">繼續玩</button>
+        <button id="btnQuit" class="btn btn-small">回開始畫面</button>
+      </div>
+    </div>
+
+    <!-- 結束畫面 -->
+    <div id="overMenu" class="overlay" hidden>
+      <div class="card small">
+        <canvas id="avatarOver" width="160" height="160"></canvas>
+        <h2 id="overTitle">豆豆好棒！</h2>
+        <p id="overScore" class="big-text"></p>
+        <p id="overRecord" class="record"></p>
+        <button id="btnAgain" class="btn btn-big">再玩一次 🔁</button>
+        <button id="btnHome" class="btn btn-small">回開始畫面</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/audio.js"></script>
+<script src="js/avatar.js"></script>
+<script src="js/game.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
