@@ -99,3 +99,30 @@ h2 { margin: .3em 0; font-size: clamp(24px, 5vh, 36px); color: #ff7a59; }
 
 .big-text { font-size: clamp(18px, 3.4vh, 26px); font-weight: bold; margin: .3em 0; }
 .record { font-size: clamp(16px, 3vh, 22px); color: #8b5cf6; font-weight: bold; min-height: 1.3em; margin: .2em 0; }
+
+/* ===== 古風手繪主題：深藍底 + 金邊 ===== */
+body { background: #0f1626; font-family: "Noto Serif TC", "PMingLiU", "Microsoft JhengHei", serif; }
+#app { background: radial-gradient(circle at 50% 30%, #2a3a5c 0, #111a2e 70%); }
+#stage { background: #111a2e; box-shadow: 0 8px 34px rgba(0,0,0,.55); outline: 2px solid #c9a45c; }
+.overlay { background: rgba(14, 22, 40, .45); }
+.card {
+  background: linear-gradient(rgba(30,41,66,.97), rgba(17,25,44,.97)); color: #f3e6c4;
+  border: 3px solid #c9a45c; border-radius: 14px;
+  box-shadow: inset 0 0 0 3px #111a2e, inset 0 0 0 4px rgba(201,164,92,.6), 0 14px 34px rgba(0,0,0,.5);
+}
+h1, h2 { color: #ffd978; text-shadow: 0 3px 0 #5a3a10, 0 0 14px rgba(255,200,90,.35); }
+.hint, .mode-desc { color: #b9ad8c; }
+.mode-btn { background: #1b2640; color: #f3e6c4; border: 2px solid #6f5b33; border-radius: 12px; }
+.mode-btn.selected { background: #2b3a5e; border-color: #ffd978; box-shadow: 0 0 0 3px rgba(255,217,120,.35); }
+.mode-best, .record { color: #9fd3ff; }
+.btn { border: 2px solid #e8c678; box-shadow: 0 4px 0 #4a3512; color: #fff4d6; }
+.btn-photo { background: linear-gradient(#b5485c, #83293c); box-shadow: 0 4px 0 #4a1520; }
+.btn-small { background: linear-gradient(#35486f, #22304f); }
+.btn-big { background: linear-gradient(#d9573f, #9e2c1e); box-shadow: 0 6px 0 #56150c; }
+#hud .stat { background: linear-gradient(#263454, #172038); color: #f3e6c4; border: 2px solid #c9a45c; border-radius: 999px; }
+.stat b { color: #ffd978; }
+.stat.best b { color: #9fd3ff; }
+#hearts { filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); }
+.icon-btn { background: linear-gradient(#35486f, #22304f); border: 2px solid #c9a45c; box-shadow: 0 3px 0 #0a0f1c; }
+.pad-btn { background: rgba(28, 40, 68, .62); border: 4px solid #e0bd70; color: #ffe9b0; box-shadow: 0 5px 0 rgba(10,15,28,.6); }
+.pad-btn.active { background: rgba(62, 88, 140, .85); box-shadow: 0 2px 0 rgba(10,15,28,.6); }

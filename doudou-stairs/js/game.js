@@ -3,7 +3,7 @@ const Game = (() => {
   const W = 480, H = 800;
   const WALL = 14;                 // 左右牆寬
   const CEIL_Y = 92, SPIKE_H = 22; // 頂部尖刺
-  const HEAD_R = 30, HEAD_DY = 68, TOTAL_H = 98; // 主角尺寸（從腳底算起）
+  const HEAD_R = 30, HEAD_DY = 68, TOTAL_H = 106, HERO_H = 116; // 主角尺寸（從腳底算起）
   const FOOT_HALF = 14;            // 站立/落地判定的左右寬容度（兩者共用，避免卡空中閃爍）
   const MOVE = 240, GRAV = 1500, MAX_FALL = 560;
   const SPRING_V = -650, CONVEYOR_V = 70;
@@ -273,50 +273,78 @@ const Game = (() => {
   }
 
   function drawBackground() {
-    const grd = g.createLinearGradient(0, 0, 0, H);
-    grd.addColorStop(0, '#fff3d6'); grd.addColorStop(0.5, '#ffe4c4'); grd.addColorStop(1, '#ffd0d8');
-    g.fillStyle = grd; g.fillRect(0, 0, W, H);
-    // 飄浮的小裝飾（雲、星星、圓點）
-    for (const d of deco) {
-      g.globalAlpha = 0.5;
-      if (d.k === 0) { // 小雲
-        g.fillStyle = '#fff';
-        g.beginPath(); g.arc(d.x, d.y, 16 * d.s, 0, 7); g.arc(d.x + 18 * d.s, d.y - 6, 20 * d.s, 0, 7); g.arc(d.x + 38 * d.s, d.y, 15 * d.s, 0, 7); g.fill();
-      } else if (d.k === 1) Avatar.star(g, d.x, d.y, 8 * d.s, d.y * 0.01, '#ffe08a');
-      else { g.fillStyle = '#ffb3c7'; g.beginPath(); g.arc(d.x, d.y, 6 * d.s, 0, 7); g.fill(); }
-      g.globalAlpha = 1;
+    const bg = Art.img.bg;
+    if (bg) {
+      const h = W * bg.height / bg.width;
+      for (let y = -(bgOff % h); y < H; y += h) g.drawImage(bg, 0, y, W, h + 1);
+      g.fillStyle = 'rgba(255,250,235,.24)'; g.fillRect(0, 0, W, H);
+    } else {
+      const grd = g.createLinearGradient(0, 0, 0, H);
+      grd.addColorStop(0, '#cfe6e2'); grd.addColorStop(1, '#f5ead2');
+      g.fillStyle = grd; g.fillRect(0, 0, W, H);
     }
-    // 左右牆（彩色積木）
-    const bh = 40, off = bgOff % (bh * 2);
-    const colors = ['#ffb4a2', '#ffd6a5', '#caffbf', '#9bf6ff', '#bdb2ff', '#ffc6ff'];
-    for (let i = -2; i < H / bh + 2; i++) {
-      const y = i * bh - off, ci = ((i + Math.floor(bgOff / bh)) % 6 + 6) % 6;
-      g.fillStyle = colors[ci]; g.fillRect(0, y, WALL, bh - 2); g.fillRect(W - WALL, y, WALL, bh - 2);
+    // 飄落的桃花瓣
+    for (const d of deco) {
+      g.save(); g.translate(d.x + Math.sin(time * 1.2 + d.s * 9) * 14, d.y); g.rotate(time * d.s + d.k);
+      g.fillStyle = 'rgba(255,170,195,.85)';
+      g.beginPath(); g.ellipse(0, 0, 7 * d.s, 4 * d.s, 0, 0, 7); g.fill();
+      g.restore();
     }
   }
 
   function drawCeiling() {
-    // 糖果條紋橫桿
-    g.fillStyle = '#fff'; g.fillRect(0, CEIL_Y - 12, W, 12);
-    for (let x = -20; x < W + 20; x += 24) {
-      g.fillStyle = '#ff8fab';
-      g.beginPath(); g.moveTo(x, CEIL_Y); g.lineTo(x + 12, CEIL_Y); g.lineTo(x + 24, CEIL_Y - 12); g.lineTo(x + 12, CEIL_Y - 12); g.fill();
+    // 上方遮底（深藍 + 金邊，HUD 放在這裡）
+    g.fillStyle = 'rgba(20,28,48,.9)'; g.fillRect(0, 0, W, CEIL_Y - 8);
+    g.fillStyle = '#c9a45c'; g.fillRect(0, CEIL_Y - 10, W, 3);
+    const sp = Art.img.spike;
+    if (sp) {
+      g.save(); g.translate(0, CEIL_Y + SPIKE_H); g.scale(1, -1);   // 倒過來讓刺朝下
+      for (let i = 0; i < 2; i++) g.drawImage(sp, i * W / 2 - 3, 0, W / 2 + 6, SPIKE_H + 9);
+      g.restore();
+      return;
     }
-    // 圓圓的糖果尖刺
     const n = 20, sw = W / n;
+    g.fillStyle = '#6b7280';
     for (let i = 0; i < n; i++) {
-      const x = i * sw;
-      g.fillStyle = i % 2 ? '#c8a2ff' : '#ff9ec4';
-      g.beginPath(); g.moveTo(x + 1, CEIL_Y); g.lineTo(x + sw / 2, CEIL_Y + SPIKE_H); g.lineTo(x + sw - 1, CEIL_Y); g.closePath(); g.fill();
-      g.fillStyle = 'rgba(255,255,255,.6)';
-      g.beginPath(); g.moveTo(x + 5, CEIL_Y + 1); g.lineTo(x + sw / 2, CEIL_Y + SPIKE_H * 0.6); g.lineTo(x + sw / 2 - 2, CEIL_Y + 1); g.fill();
+      g.beginPath(); g.moveTo(i * sw + 1, CEIL_Y - 8); g.lineTo(i * sw + sw / 2, CEIL_Y + SPIKE_H); g.lineTo((i + 1) * sw - 1, CEIL_Y - 8); g.fill();
     }
+  }
+
+  // 手繪平台：top 是「站立面」在圖片高度中的比例
+  const SKIN = {
+    wood: { h: 42, top: 0.3 }, stone: { h: 40, top: 0.22 }, conveyor: { h: 36, top: 0.3 },
+    cloud: { h: 36, top: 0.3 }, drum: { h: 38, top: 0.24 }, spike: { h: 36, top: 0.2 },
+  };
+  function platformSkin(p) {
+    if (p.type === 'normal') return p.variant === 'cloud' ? 'wood' : 'stone';
+    return p.type === 'spring' ? 'drum' : p.type;
+  }
+  function drawPainted(p) {
+    const name = platformSkin(p), im = Art.img[name];
+    if (!im) return false;
+    const { h, top } = SKIN[name], w = p.w * 1.08, x = p.x - w / 2;
+    const sq = name === 'drum' ? p.squish * 9 : 0;
+    const wob = name === 'cloud' && p.timer >= 0 ? Math.sin(time * 50) * 2.5 : 0;
+    if (name === 'cloud' && p.timer >= 0) g.globalAlpha = p.alpha * (0.45 + 0.55 * Math.max(0, p.timer) / cfg.cloudTime);
+    if (name === 'spike') { g.shadowColor = '#ff2d2d'; g.shadowBlur = 16; }   // 危險：紅色光暈
+    g.drawImage(im, x + wob, p.y - h * top + sq, w, h - sq);
+    g.shadowBlur = 0;
+    if (name === 'conveyor') { // 流動箭頭，讓小朋友看得懂方向
+      const ph = ((time * CONVEYOR_V * p.dir) % 30 + 30) % 30;
+      g.save(); g.beginPath(); g.rect(p.x - p.w / 2 + 8, p.y - 8, p.w - 16, 16); g.clip();
+      g.lineWidth = 4; g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = 'rgba(255,240,170,.95)';
+      for (let ax = p.x - p.w / 2 - 30 + ph; ax < p.x + p.w / 2 + 30; ax += 30) {
+        g.beginPath(); g.moveTo(ax - 4 * p.dir, p.y - 5); g.lineTo(ax + 3 * p.dir, p.y); g.lineTo(ax - 4 * p.dir, p.y + 5); g.stroke();
+      }
+      g.restore();
+    }
+    return true;
   }
 
   function drawPlatform(p) {
     const x = p.x - p.w / 2, y = p.y, w = p.w, h = p.h;
     g.save(); g.globalAlpha = p.alpha;
-    switch (p.type) {
+    if (!drawPainted(p)) switch (p.type) {
       case 'normal': {
         g.fillStyle = '#c98b4f'; roundRect(x, y + 4, w, h, 8); g.fill();
         g.strokeStyle = '#a9703c'; g.lineWidth = 2;
@@ -413,6 +441,11 @@ const Game = (() => {
       const hx = p.x + p.heart.ox, hy = p.y - 26 + bob;
       g.save(); g.globalAlpha = 0.35; g.fillStyle = '#fff';
       g.beginPath(); g.arc(hx, hy - 4, 22, 0, 7); g.fill(); g.restore();
+      if (Art.img.heart) {
+        const hw = 46 * s, hh = hw * Art.img.heart.height / Art.img.heart.width;
+        g.drawImage(Art.img.heart, hx - hw / 2, hy - 4 - hh / 2, hw, hh);
+        return;
+      }
       heartPath(hx, hy, 20 * s); g.fillStyle = '#ff4d6d'; g.fill();
       g.lineWidth = 3; g.strokeStyle = '#fff'; g.stroke();
       g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.ellipse(hx - 7 * s, hy - 9 * s, 4, 2.5, -0.6, 0, 7); g.fill();
@@ -425,6 +458,15 @@ const Game = (() => {
     const x = P.x, y = P.y, falling = !P.onP;
     const sw = P.moving && !falling ? Math.sin(P.walkT * 14) : 0;
     const flutter = falling ? Math.sin(time * 22) : 0;
+
+    if (Avatar.useArt()) {
+      let pose = 'stand';
+      if (falling) pose = 'fall';
+      else if (P.moving) pose = Math.floor(P.walkT * 7) % 2 ? 'walk1' : 'walk2';
+      Avatar.drawBody(g, x, y + 4, HERO_H, { expr: P.expr, p: P.exprT / EXPR_DUR, time, pose });
+      g.globalAlpha = 1;
+      return;
+    }
 
     g.lineCap = 'round';
     // 腿

@@ -93,7 +93,7 @@
   // ---------- 照片上傳 ----------
   function photoHint() {
     const map = { upload: '✅ 正在使用你上傳的照片', folder: '✅ 使用 assets 資料夾的照片', placeholder: '目前是卡通豆豆，可以換成真的照片喔！' };
-    $('photoHint').textContent = map[Avatar.source];
+    $('photoHint').textContent = Avatar.source === 'upload' ? map.upload : '🎨 目前是手繪 Q 版豆豆，上傳照片可換成照片頭像';
     $('btnResetPhoto').hidden = Avatar.source !== 'upload';
   }
   $('photoInput').onchange = async e => {

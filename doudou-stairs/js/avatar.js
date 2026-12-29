@@ -335,8 +335,11 @@ const Avatar = (() => {
     }
     g.restore();
 
-    // ---- 不跟著擠壓的外圍特效 ----
-    const hx = cx + ox, hy = cy + oy;
+    drawEffects(g, cx + ox, cy + oy, r, expr, p, time);
+  }
+
+  // ---- 不跟著擠壓的外圍特效（星星、冷汗、哎唷泡泡、閃亮星星） ----
+  function drawEffects(g, hx, hy, r, expr, p, time) {
     if (expr === 'hurt') {
       // 頭頂旋轉小星星
       for (let i = 0; i < 3; i++) {
@@ -358,13 +361,44 @@ const Avatar = (() => {
     }
   }
 
+  // ---------- 手繪全身角色 + 表情動畫 ----------
+  // 上傳了自己的照片時用照片頭像；否則用手繪的 Q 版豆豆
+  const useArt = () => source !== 'upload' && !!Art.img.stand;
+
+  function drawBody(g, x, feetY, h, st) {
+    const { expr, p = 0, time = 0, pose } = st;
+    let sx = 1, sy = 1, ox = 0, oy = 0, rot = 0, name = pose || 'stand';
+    if (expr === 'hurt') {
+      const k = 1 - p, sq = Math.cos(p * 22) * 0.14 * k;
+      ox = Math.sin(time * 70) * h * 0.08 * k; sx = 1 + sq; sy = 1 - sq; name = 'hurt';
+    } else if (expr === 'happy') {
+      const k = 1 - p;
+      sx = sy = 1 + 0.16 * Math.sin(Math.min(1, p * 2) * Math.PI);
+      oy = -Math.abs(Math.sin(p * Math.PI * 3)) * h * 0.14 * k;
+      rot = Math.sin(p * Math.PI * 4) * 0.12 * k; name = 'happy';
+    } else {
+      const b = Math.sin(time * 3);
+      sy = 1 + b * 0.022; sx = 1 - b * 0.012;
+    }
+    g.save();
+    // 痛痛時泛紅閃爍
+    if (expr === 'hurt' && Math.sin(time * 40) > 0) g.filter = 'sepia(.6) saturate(2.6) hue-rotate(-35deg)';
+    Art.drawHero(g, name, x + ox, feetY + oy, h, sx, sy, rot);
+    g.restore();
+    drawEffects(g, x + ox, feetY + oy - h * 0.7, h * 0.27, expr, p, time);
+  }
+
   // 開始/結束畫面的頭像預覽
   function drawPreview(canvas, expr = 'normal', time = 0, p = 0) {
     const g = canvas.getContext('2d');
     g.clearRect(0, 0, canvas.width, canvas.height);
+    if (useArt()) {
+      drawBody(g, canvas.width / 2, canvas.height * 0.97, canvas.height * 0.84, { expr, p, time });
+      return;
+    }
     const r = canvas.width * 0.3;
     drawHead(g, canvas.width / 2, canvas.height * 0.56, r, { expr, p, time, blink: (time % 3.2) < 0.12 });
   }
 
-  return { load, setPhotoFromFile, reset, drawHead, drawPreview, star, get source() { return source; } };
+  return { load, setPhotoFromFile, reset, drawHead, drawBody, useArt, drawPreview, star, get source() { return source; } };
 })();
