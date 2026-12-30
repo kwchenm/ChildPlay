@@ -339,20 +339,25 @@ const Avatar = (() => {
       const b = Math.sin(time * 3);
       sy = 1 + b * 0.022; sx = 1 - b * 0.012;
     }
+    if (st.dance && expr !== 'hurt') {
+      const m = Shop.move(st.dance.id || Shop.dance, st.dance.t);
+      name = m.pose; sx = m.sx ?? 1; sy = m.sy ?? 1; rot = m.rot || 0;
+      ox = (m.ox || 0) * h; oy = (m.oy || 0) * h;
+    }
     g.save();
     // 痛痛時泛紅閃爍
     if (expr === 'hurt' && Math.sin(time * 40) > 0) g.filter = 'sepia(.6) saturate(2.6) hue-rotate(-35deg)';
-    Art.drawHero(g, name, x + ox, feetY + oy, h, sx, sy, rot);
+    Art.drawHero(g, name, x + ox, feetY + oy, h, sx, sy, rot, st.skin || Shop.skin);
     g.restore();
     drawEffects(g, x + ox, feetY + oy - h * 0.7, h * 0.27, expr, p, time);
   }
 
   // 開始/結束畫面的頭像預覽
-  function drawPreview(canvas, expr = 'normal', time = 0, p = 0) {
+  function drawPreview(canvas, expr = 'normal', time = 0, p = 0, extra = {}) {
     const g = canvas.getContext('2d');
     g.clearRect(0, 0, canvas.width, canvas.height);
     if (useArt()) {
-      drawBody(g, canvas.width / 2, canvas.height * 0.97, canvas.height * 0.84, { expr, p, time });
+      drawBody(g, canvas.width / 2, canvas.height * 0.97, canvas.height * 0.76, { expr, p, time, ...extra });
       return;
     }
     const r = canvas.width * 0.3;

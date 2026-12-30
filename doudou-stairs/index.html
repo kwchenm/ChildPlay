@@ -31,6 +31,7 @@
     <!-- 觸控大按鈕 -->
     <div id="touchPad" hidden>
       <button id="btnLeft" class="pad-btn" aria-label="往左">◀</button>
+      <button id="btnDance" class="pad-btn dance" aria-label="跳舞">💃</button>
       <button id="btnRight" class="pad-btn" aria-label="往右">▶</button>
     </div>
 
@@ -68,12 +69,28 @@
         </div>
 
         <button id="btnStart" class="btn btn-big">開始玩！</button>
+        <button id="btnShop" class="btn btn-shop">🛍️ 豆豆商店 ⭐ <b data-points>0</b></button>
 
         <div class="menu-foot">
           <button id="btnMuteMenu" class="btn btn-small">🔊 聲音：開</button>
           <a class="btn btn-small" href="../index.html">🏠 回遊戲大廳</a>
         </div>
         <p class="hint">操作：← → 方向鍵 或 A / D 鍵；平板手機按下面的大按鈕，或按住畫面左右邊。</p>
+      </div>
+    </div>
+
+    <!-- 商店 -->
+    <div id="shopMenu" class="overlay" hidden>
+      <div class="card">
+        <h2>豆豆商店</h2>
+        <p class="wallet">我的積分 ⭐ <b data-points>0</b></p>
+        <div class="shop-tabs">
+          <button class="btn btn-small" data-tab="skin">👗 服裝</button>
+          <button class="btn btn-small" data-tab="dance">💃 舞蹈</button>
+        </div>
+        <div id="shopGrid"></div>
+        <p id="shopMsg" class="hint"></p>
+        <button id="btnShopClose" class="btn btn-big">回去</button>
       </div>
     </div>
 
@@ -93,7 +110,9 @@
         <h2 id="overTitle">豆豆好棒！</h2>
         <p id="overScore" class="big-text"></p>
         <p id="overRecord" class="record"></p>
+        <p class="wallet">累積積分 ⭐ <b data-points>0</b></p>
         <button id="btnAgain" class="btn btn-big">再玩一次 🔁</button>
+        <button id="btnOverShop" class="btn btn-shop">🛍️ 去商店</button>
         <button id="btnHome" class="btn btn-small">回開始畫面</button>
       </div>
     </div>
@@ -102,6 +121,7 @@
 
 <script src="js/audio.js"></script>
 <script src="js/art.js"></script>
+<script src="js/shop.js"></script>
 <script src="js/avatar.js"></script>
 <script src="js/game.js"></script>
 <script src="js/main.js"></script>

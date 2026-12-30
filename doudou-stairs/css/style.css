@@ -126,3 +126,20 @@ h1, h2 { color: #ffd978; text-shadow: 0 3px 0 #5a3a10, 0 0 14px rgba(255,200,90,
 .icon-btn { background: linear-gradient(#35486f, #22304f); border: 2px solid #c9a45c; box-shadow: 0 3px 0 #0a0f1c; }
 .pad-btn { background: rgba(28, 40, 68, .62); border: 4px solid #e0bd70; color: #ffe9b0; box-shadow: 0 5px 0 rgba(10,15,28,.6); }
 .pad-btn.active { background: rgba(62, 88, 140, .85); box-shadow: 0 2px 0 rgba(10,15,28,.6); }
+
+/* ===== 商店與跳舞按鈕 ===== */
+.pad-btn.dance { width: 17%; align-self: flex-end; font-size: clamp(20px, 4vh, 36px); }
+.btn-shop { background: linear-gradient(#8a5cc2, #5b3691); box-shadow: 0 4px 0 #2e1a4d; font-size: clamp(14px, 2.6vh, 20px); padding: 8px 18px; margin: 4px; }
+.btn b, .wallet b { color: #ffd978; }
+.wallet { margin: .2em 0 .5em; font-size: clamp(15px, 2.6vh, 20px); font-weight: bold; }
+.shop-tabs { display: flex; justify-content: center; }
+.shop-tabs .selected { outline: 3px solid #ffd978; }
+#shopGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0; }
+.shop-item { display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; font-family: inherit;
+  background: #1b2640; color: #f3e6c4; border: 2px solid #6f5b33; border-radius: 12px; padding: 6px; font-size: clamp(13px, 2.1vh, 16px); }
+.shop-item canvas { width: clamp(70px, 13vh, 110px); height: clamp(70px, 13vh, 110px); }
+.shop-item b { color: #ffd978; }
+.shop-item.using { border-color: #ffd978; background: #2b3a5e; }
+.shop-item.poor canvas { opacity: .55; }
+#shopMsg { min-height: 1.4em; margin: .2em 0; }
+#shopGrid { max-height: 36vh; overflow-y: auto; touch-action: pan-y; padding: 3px; }

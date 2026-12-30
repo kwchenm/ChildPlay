@@ -84,7 +84,7 @@ const Game = (() => {
     const first = platforms[0];
     player = {
       x: first.x, y: first.y, vy: 0, onP: first, facing: 1, walkT: 0,
-      expr: 'normal', exprT: 0, inv: 0, moving: false,
+      expr: 'normal', exprT: 0, inv: 0, moving: false, dance: null,
     };
     state = 'play';
     emitHud();
@@ -131,11 +131,19 @@ const Game = (() => {
     return true;
   }
 
+  // 跳一段目前裝備的舞（只是動畫，不影響移動）
+  function startDance(dur = 2) {
+    if (state !== 'play' || paused || !player) return false;
+    player.dance = { t: 0, dur };
+    return true;
+  }
+
   function collectHeart(hx, hy) {
     let gain;
     if (hearts < MAX_HEARTS) { hearts++; gain = 10; } else { gain = 30; }
     score += gain;
     setExpr('happy');
+    startDance(1.2);
     Sound.sfx.heart();
     for (let i = 0; i < 16; i++) {
       particles.push({ type: 'heart', x: player.x + rand(-20, 20), y: player.y - HEAD_DY + rand(-10, 10),
@@ -251,6 +259,7 @@ const Game = (() => {
     if (P.y - TOTAL_H > H + 10) respawnAfterFall();
 
     P.inv = Math.max(0, P.inv - dt);
+    if (P.dance && (P.dance.t += dt) >= P.dance.dur) P.dance = null;
     if (P.expr !== 'normal') { P.exprT += dt; if (P.exprT >= EXPR_DUR) P.expr = 'normal'; }
   }
 
@@ -493,7 +502,7 @@ const Game = (() => {
       let pose = 'stand';
       if (falling) pose = 'fall';
       else if (P.moving) pose = Math.floor(P.walkT * 7) % 2 ? 'walk1' : 'walk2';
-      Avatar.drawBody(g, x, y + 4, HERO_H, { expr: P.expr, p: P.exprT / EXPR_DUR, time, pose });
+      Avatar.drawBody(g, x, y + 4, HERO_H, { expr: P.expr, p: P.exprT / EXPR_DUR, time, pose, dance: falling ? null : P.dance });
       g.globalAlpha = 1;
       return;
     }
@@ -600,7 +609,7 @@ const Game = (() => {
   }
 
   return {
-    init, start, input,
+    init, start, input, dance: startDance,
     get state() { return state; },
     setPaused(v) { paused = v; },
     get paused() { return paused; },
