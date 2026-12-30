@@ -1,47 +1,18 @@
 // ===== 豆豆頭像 + 表情動畫系統 =====
-// 頭像來源優先順序：上傳的照片 > assets/ 資料夾裡的照片 > 程式自動畫的卡通小女孩
+// 頭像來源：上傳的照片（只存在這台裝置的瀏覽器） > assets/art 的手繪角色 > 程式畫的卡通小女孩
+// 不讀取專案資料夾裡的照片，所以不會有 404，也不需要把真實照片放進 repo
 const Avatar = (() => {
   const STORE_KEY = 'doudouStairs.photo';
   const imgs = { normal: null, hurt: null, happy: null }; // 都是裁好的正方形 canvas
-  let folderImgs = { normal: null, hurt: null, happy: null };
   let source = 'placeholder';
 
-  function tryLoadOne(src) {
-    return new Promise(res => {
-      const im = new Image();
-      im.onload = () => res(im);
-      im.onerror = () => res(null);
-      im.src = src + '?v=' + Date.now(); // 換照片後不吃快取
-    });
-  }
-  // 同一個名字 .png 或 .jpg 都可以
-  async function tryLoad(src) {
-    const base = src.replace(/\.png$/, '');
-    return (await tryLoadOne(base + '.png')) || (await tryLoadOne(base + '.jpg')) || (await tryLoadOne(base + '.jpeg'));
-  }
-
-  // 各張照片的臉部位置（以照片寬高的比例表示）：x,y = 頭的中心，s = 裁切方形邊長佔照片寬度的比例
-  // 換成別張照片時，只要改這裡的數字就能微調裁切位置
-  const FACE = {
-    normal: { x: 0.55, y: 0.225, s: 0.55 },
-    happy:  { x: 0.69, y: 0.45,  s: 0.62 },
-    hurt:   null,
-    single: null,
-  };
-
-  function cropSquare(img, size = 256, face = null) {
+  function cropSquare(img, size = 256) {
     const c = document.createElement('canvas'); c.width = c.height = size;
-    const g = c.getContext('2d');
+    const g = c.getContext('2d', { willReadFrequently: true });
     const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
-    let s, sx, sy;
-    if (face) {
-      s = Math.min(w, h, face.s * w);
-      sx = face.x * w - s / 2; sy = face.y * h - s / 2;
-    } else {
-      // 沒指定時：直式照片臉通常在上方，取上方 40%；橫式取正中
-      s = Math.min(w, h) * (h > w ? 0.62 : 1);
-      sx = (w - s) / 2; sy = h > w ? h * 0.22 - s / 2 : (h - s) / 2;
-    }
+    // 直式照片臉通常在上方，取上方那一塊；橫式或方形取正中
+    const s = Math.min(w, h) * (h > w ? 0.62 : 1);
+    let sx = (w - s) / 2, sy = h > w ? h * 0.22 - s / 2 : (h - s) / 2;
     sx = Math.max(0, Math.min(w - s, sx)); sy = Math.max(0, Math.min(h - s, sy));
     g.drawImage(img, sx, sy, s, s, 0, 0, size, size);
     return c;
@@ -75,7 +46,7 @@ const Avatar = (() => {
   }
 
   function stylize(c) {
-    const n = c.width, g = c.getContext('2d');
+    const n = c.width, g = c.getContext('2d', { willReadFrequently: true });
     let img;
     try { img = g.getImageData(0, 0, n, n); }
     catch (e) { return c; } // 直接雙擊 index.html（file://）時瀏覽器會擋讀取像素，就保留原照片不做後製
@@ -115,24 +86,12 @@ const Avatar = (() => {
     const saved = localStorage.getItem(STORE_KEY);
     if (saved && imgs._uploaded) {
       imgs.normal = imgs._uploaded; imgs.hurt = null; imgs.happy = null; source = 'upload';
-    } else if (folderImgs.normal) {
-      imgs.normal = folderImgs.normal; imgs.hurt = folderImgs.hurt; imgs.happy = folderImgs.happy; source = 'folder';
     } else {
       imgs.normal = imgs.hurt = imgs.happy = null; source = 'placeholder';
     }
   }
 
   async function load() {
-    const [single, nNormal, nHurt, nHappy] = await Promise.all([
-      tryLoad('assets/doudou.png'), tryLoad('assets/doudou_normal.png'),
-      tryLoad('assets/doudou_hurt.png'), tryLoad('assets/doudou_happy.png'),
-    ]);
-    const base = nNormal || single;
-    folderImgs = {
-      normal: base ? stylize(cropSquare(base, 256, nNormal ? FACE.normal : FACE.single)) : null,
-      hurt: base && nHurt ? stylize(cropSquare(nHurt, 256, FACE.hurt)) : null,
-      happy: base && nHappy ? stylize(cropSquare(nHappy, 256, FACE.happy)) : null,
-    };
     const saved = localStorage.getItem(STORE_KEY);
     if (saved) {
       const im = await tryLoadData(saved);

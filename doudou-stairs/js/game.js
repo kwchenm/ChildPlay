@@ -7,20 +7,22 @@ const Game = (() => {
   const FOOT_HALF = 14;            // 站立/落地判定的左右寬容度（兩者共用，避免卡空中閃爍）
   const MOVE = 240, GRAV = 1500, MAX_FALL = 560;
   const SPRING_V = -650, CONVEYOR_V = 70;
-  const EXPR_DUR = 0.9, INV_DUR = 1.2, MAX_HEARTS = 5;
+  const EXPR_DUR = 0.9, INV_DUR = 1.2, MAX_HEARTS = 5, REVIVE_HEARTS = 3;
 
   const MODES = {
     easy: {
-      speed: f => Math.min(40 + f * 0.25, 68),
+      speed: f => Math.min(30 + f * 0.25, 50),
       gap: 110, width: f => [140, 175],
-      weights: f => ({ normal: 56, spring: 12, conveyor: 12, cloud: 12, spike: 8 }),
-      heart: 0.22, cloudTime: 0.8, floorScore: 5,
+      weights: f => ({ normal: 56, spring: 12, conveyor: 12, cloud: 12, spike: 4 }),
+      heart: 0.30, cloudTime: 0.8, floorScore: 10,
+      ceilInv: 2.5, rescueMin: 250, revives: 1, // 頂刺：無敵秒數；救援時至少往下放 250 像素（放太近會馬上又撞到）；復活次數
     },
     normal: {
       speed: f => Math.min(66 + f * 0.9, 175),
       gap: 100, width: f => { const k = Math.min(f, 80) * 0.3; return [102 - k, 135 - k]; },
       weights: f => ({ normal: 40, spring: 12, conveyor: 16, cloud: 14, spike: 16 + Math.min(f * 0.15, 12) }),
-      heart: 0.08, cloudTime: 0.45, floorScore: 5,
+      heart: 0.08, cloudTime: 0.45, floorScore: 10,
+      ceilInv: 2, revives: 0,
     },
   };
 
@@ -30,7 +32,7 @@ const Game = (() => {
   let platforms = [], particles = [], texts = [], deco = [];
   let player = null, input = { left: false, right: false };
   let floor = 0, score = 0, hearts = MAX_HEARTS, time = 0, nextId = 0, lastSpike = false;
-  let shakeT = 0, dyingT = 0, bgOff = 0;
+  let shakeT = 0, dyingT = 0, bgOff = 0, revivesLeft = 0;
   const cb = { hud: () => {}, over: () => {} };
 
   const rand = (a, b) => a + Math.random() * (b - a);
@@ -77,6 +79,7 @@ const Game = (() => {
   function start(mode) {
     modeName = mode; cfg = MODES[mode];
     floor = 0; score = 0; hearts = MAX_HEARTS; time = 0; shakeT = 0; paused = false;
+    revivesLeft = cfg.revives;
     resetWorld();
     const first = platforms[0];
     player = {
@@ -91,16 +94,41 @@ const Game = (() => {
 
   function setExpr(e) { player.expr = e; player.exprT = 0; }
 
-  function hurt() {
+  function hurt(inv = INV_DUR) {
     if (player.inv > 0 || state !== 'play') return;
     hearts = Math.max(0, hearts - 1);
-    player.inv = INV_DUR;
+    player.inv = inv;
     setExpr('hurt');
     shakeT = 0.35;
     Sound.sfx.hurt();
     for (let i = 0; i < 8; i++) particles.push({ type: 'star', x: player.x, y: player.y - HEAD_DY, vx: rand(-160, 160), vy: rand(-220, -60), life: 0.7, max: 0.7, size: rand(6, 10), rot: 0 });
+    if (hearts <= 0 && revivesLeft > 0) revive();
     emitHud('hurt');
     if (hearts <= 0) { state = 'dying'; dyingT = 0; }
+  }
+
+  // 輕鬆模式：第一次心扣光時復活，回滿 3 顆心
+  function revive() {
+    revivesLeft--;
+    hearts = REVIVE_HEARTS;
+    player.inv = Math.max(player.inv, 2.5);
+    Sound.sfx.heart();
+    texts.push({ x: W / 2, y: H * 0.4, vy: -25, life: 2.2, max: 2.2, text: '復活！再加油！', color: '#ff4d94', size: 42 });
+  }
+
+  // 輕鬆模式撞到頂部尖刺：直接放到下方的安全平台
+  function rescueBelow() {
+    const P = player;
+    const below = platforms.filter(p => !p.gone && p.y >= P.y + Math.max(cfg.rescueMin, 1) && p.y < H - 40)
+      .sort((a, b) => a.y - b.y);
+    const target = below.find(p => p.type === 'normal') || below[0];
+    if (!target) return false;
+    if (target.type !== 'normal') target.type = 'normal'; // 下方剛好沒有安全平台時，把最近的變成安全的
+    target.heart = null;
+    P.x = target.x; P.y = target.y; P.vy = 0; P.onP = target;
+    if (target.id > floor) { floor = target.id; score += cfg.floorScore; emitHud(); }
+    for (let i = 0; i < 12; i++) particles.push({ type: 'spark', x: P.x, y: P.y - 40, vx: rand(-120, 120), vy: rand(-160, 40), life: 0.6, max: 0.6, size: rand(4, 8), rot: 0 });
+    return true;
   }
 
   function collectHeart(hx, hy) {
@@ -204,10 +232,12 @@ const Game = (() => {
 
     // 頂部尖刺
     if (P.y - TOTAL_H < CEIL_Y + SPIKE_H - 4) {
-      hurt();
-      P.onP = null;
-      P.y = CEIL_Y + SPIKE_H + TOTAL_H + 2;
-      P.vy = Math.max(P.vy, 160);
+      hurt(cfg.ceilInv);
+      if (state !== 'play' || cfg.rescueMin === undefined || !rescueBelow()) {
+        P.onP = null;
+        P.y = CEIL_Y + SPIKE_H + TOTAL_H + 2;
+        P.vy = Math.max(P.vy, 160);
+      }
     }
 
     // 吃愛心
